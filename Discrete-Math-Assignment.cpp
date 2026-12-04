@@ -1,7 +1,7 @@
 // DFDU 1503 Discrete Mathematics - Group Assignment
 // Group no: 33
-// Members (name and matric no): 1. ____________________  2. ____________________
-//                               3. ____________________  4. ____________________
+// Members (name and matric no): 1. Muhammad Al Mujahid (D162611768)  2.Ng Cheng Kuan (D162611827)
+//                               3. Lim Ezra(D162611834)  4. Loh Ren Shen (D162611760)
 //
 // HOW TO USE THIS FILE
 //  * Keep everything in this ONE file. Do not rename any function or change its parameters:
@@ -65,6 +65,86 @@ bool isValidArgument(const vector<Formula>& premises, const Formula& conclusion,
     }
     return counter.empty();
 }
+/**
+ * 1. I created a structure to store each case of arguments
+ *
+ */
+struct Argument {
+private:
+    string name_;
+    vector<Formula> premises_;
+    Formula conclusion_;
+    int n_;
+    string rule_;
+    vector<string> vars_{ name_ }; // store argument's name first and next store variables' name
+
+public:
+    Argument(string name, vector<Formula> premises, Formula conclusion, int n, string rule,
+        vector<string> vars) : name_(name),
+        premises_(premises),
+        conclusion_(conclusion), n_(n), rule_(rule) {
+        for (auto& v : vars) { vars_.push_back(v); }
+    }
+
+    void testArgument(vector<pair<vector<string>, Table> >& counters) {
+        Table counter;
+        bool isValid = isValidArgument(premises_, conclusion_, n_, counter);
+        printf("  %s\t  %s \t%s\n", name_.c_str(), isValid ? "valid" : "invalid", rule_.c_str());
+
+
+        if (!counter.empty()) {
+            counters.emplace_back(vars_, counter);
+        }
+    }
+};
+
+// 1. to simplify all premises(too much & complicated) as parameters that be used in isValidArgument():
+//      I wrote down all of the premises/arguments that I will use, in Formula form
+/**
+ *@param i position in a row
+ */
+Formula var_(int i) {
+    return [i](const Assignment& a) {
+        return a.at(i);
+        };
+}
+
+/**
+ *  p and q : determine the variables whether have a symbol "not" in front on it
+ * @param p (0 = not)
+ * @param q (0 = not)
+ * @param i first position
+ * @param j second position
+ */
+Formula imp_(bool p, bool q, int i, int j) {
+    return [p, q, i, j](const Assignment& a) {
+        return imp(p == a.at(i), q == a.at(j));
+        };
+}
+
+/**
+ *
+ * @param i first position
+ * @param j second position
+ */
+Formula and_(int i, int j) {
+    return [i, j](const Assignment& a) { return a.at(i) && a.at(j); };
+}
+
+/**
+ * @param i position
+ */
+Formula not_(int i) {
+    return [i](const Assignment& a) { return !a.at(i); };
+}
+
+/**
+ * @param i first position
+ * @param j second position
+ */
+Formula or_(int i, int j) {
+    return [i, j](const Assignment& a) { return a.at(i) || a.at(j); };
+}
 
 // ---------------------------------------------------------------- YOUR FUNCTIONS
 // Task 3.1. (YOU WRITE THIS, from your flowchart) Positions are 1-based; return 0 if x is absent.
@@ -89,34 +169,23 @@ int linearSearch(const vector<int>& A, int x, int& count) {
 // Binary search on a sorted list. You MUST use  mid = (lo + hi) / 2  with lo = 1 and hi = n,
 // and the element at position mid is A[mid - 1].
 int binarySearch(const vector<int>& A, int x, int& count) {
-    count = 0;
     //    // TODO
-    int lo = 1, hi = A.size();
-    int mid, idx = 0;
     count = 0;
-    while (lo < hi) {
+    int lo = 1, hi = (int)A.size();
+    while (lo <= hi) {
         count++;
-        mid = (lo + hi) / 2;
-        if (x > A[mid - 1]) {
-
-            lo = mid + 1;
-
+        int mid = (lo + hi) / 2;
+        if (x == A[mid - 1]) {
+            return mid;
         }
-        else if (x == A[mid - 1]) {
-            idx = mid;
-            break;
+        else if (x > A[mid - 1]) {
+            lo = mid + 1;
         }
         else {
-            hi = mid;
+            hi = mid - 1;
         }
     }
-    if (x == A[lo - 1]) {
-        idx = lo;
-
-    }
-
-    return idx;
-
+    return 0;
 
     // (void)A; (void)x;
      //return 0;
@@ -164,7 +233,6 @@ void task1() {
             cout << A1(T[r]) << "\n";
         }
         // side note A1 is defined as a formula which was defined as a function hence why its A1(T[r]), T[r] acts as the argument which is const Assignment& A
-        int Tvalue = 0;
         cout << "\nFor equivalances:\nA\tcounterexample\n";
         for (int r = 0; r < power; r++) {
             for(int k = 0; k < 3; k++){
@@ -207,7 +275,7 @@ void task1() {
     // TODO 1.4 the junior developer wrote:   bool grant = p && q || r;
         Formula dev = grant;
         //          print every row where it disagrees with A, then write the corrected statement
-        cout << "\na junior developer wrote\" boll grant = p && q || r\" instead of \"p && ( q || r)\"\n";
+        cout << "\na junior developer wrote\" bool grant = p && q || r\" instead of \"p && ( q || r)\"\n";
         cout << "the following tables prints all the row and only prints the results that disagrees with A\n";
         cout << "p\tq\tr\tA\tgrant\n";
         for (int i = 0; i < power; i++) {
@@ -231,11 +299,46 @@ void task1() {
 }
 
 void task2() {
-    cout << "\n=== TASK 2 ===\n";
-
+    cout << "=== TASK 2 ===\n";
     // Design Sheet first: your symbols, formulas and predicted validity (with rule or fallacy) for A1-A4.
     // TODO 2.1 define A1..A4 as Formulas, then call isValidArgument on each
     // TODO 2.3 print a results table; for each invalid argument print its counterexample row
+
+    printf("----------------------------------------------------------\n");
+    printf("Argument  Result   \tRule/Fallacy\n");
+    printf("----------------------------------------------------------\n");
+    vector<pair<vector<string>, Table> > counters;
+
+    vector<Formula> premA1{ {imp_(1, 0, 0, 1)}, {var_(0)} }; // d = 0, r = 1;
+    Argument A1("A1", premA1, not_(1), 2, "modus ponens", { "d", "r" });
+    A1.testArgument(counters);
+
+
+    vector<Formula> premA2{ {imp_(1, 1, 0, 1)}, {var_(1)} }; // w = 0, c = 1;
+    Argument A2("A2", premA2, var_(0), 2, "affirming the consequent", { "w", "c" });
+    A2.testArgument(counters);
+
+
+    vector<Formula> premA3{ {imp_(1, 1, 0, 1)}, not_(1) }; //  position   i : 0  a : 1
+    Argument A3("A3", premA3, not_(0), 2, "modus tollens", { "i", "a" });
+    A3.testArgument(counters);
+
+    vector<Formula> premA4{ or_(0, 1), not_(0), imp_(1, 1, 1, 2) }; // position  f : 0  b : 1  e : 2
+    Argument A4("A4", premA4, var_(2), 3, "disjunctive syllogism + modus ponens", { "f", "b", "e" });
+    A4.testArgument(counters);
+
+
+    printf("----------------------------------------------------------\n");
+    printf("Counterexamples:\n");
+    for (auto& l : counters) {
+        printf("%s:\n", l.first.at(0).c_str());
+        for (auto& r : l.second) {
+            for (size_t i = 1; i < l.first.size(); i++) {
+                printf("%s = %s  ", l.first.at(i).c_str(), r.at(i - 1) ? "1" : "0");
+            }
+            printf("\n");
+        }
+    }
 }
 
 void task3() {
@@ -244,17 +347,71 @@ void task3() {
     //    //                     binary search for target 11 on {2,4,...,20}.
     //    // TODO 3.2 test both searches on A = {2,4,...,20} (targets 2, 20, 10, 11, 1, 30) and on a
     //    //          list of one element (target present and absent). Print idx and count for each test.
-    int count = 0;
+    int count = 0, count2 = 0;
     vector<int> A = { 2, 4, 6, 8, 10, 12, 14, 16, 18, 20 };
-    cout << "search method\tindex\tcount" << endl;
-    int idxLinear = linearSearch(A, 1, count);
-    cout << "Linear search\t" << idxLinear << "\t" << count << endl;
-    int idxBinary = binarySearch(A, 1, count);
-    cout << "Binary search\t" << idxBinary << "\t" << count << endl;
+    int target, idxLinear, idxBinary;
+    //cout << "search method\tindex\tcount" << endl;
+    //cout << "Linear search\t" << idxLinear << "\t" << count << endl;
+    //cout << "Binary search\t" << idxBinary << "\t" << count << endl;
+    cout << "Target\tLinear\tBinary\tLinear count\tBinary count";
+    for (int i = 0; i < 8; i++) {
+
+            switch (i) {
+                case 0:
+                    target = 2;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+                case 1:
+                    target = 20;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+                case 2:
+                    target = 10;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+                case 3:
+                    target = 11;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+                case 4:
+                    target = 1;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+                case 5:
+                    target = 30;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+                case 6:
+                    target = 10;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+                case 7:
+                    target = 5;
+                    idxLinear = linearSearch(A, target, count);
+                    idxBinary = binarySearch(A, target, count2);
+                    cout << "\n" << target << "\t" << idxLinear << "\t" << idxBinary << "\t     " << count << "\t\t    " << count2;
+                    break;
+
+            }
+    }
 }
 
 void taskC() {
-    cout << "=== PART C2 ===\n";
+    cout << "\n=== PART C2 ===\n";
     // TODO time the PROVIDED truthTable(n) (and a pass over its rows) for n = 10, 12, 14, 16, 18 using
     int n;
     cout << "Please enter the value of n:\t";
@@ -285,10 +442,10 @@ void selfTest() {
 }
 
 int main() {
-    //selfTest();
-    //task1();
-    //task2();
+    selfTest();
+    task1();
+    task2();
     task3();
-    //taskC();
+    taskC();
     return 0;
 }
